@@ -1,0 +1,55 @@
+<div class="alert-card">
+  <div class="alert-card-type">{{type}}</div>
+  <div class="alert-card-msg">{{message}}</div>
+  <div class="alert-card-meta">
+    <span class="alert-card-source">{{source}}</span>
+    <span class="alert-card-time">{{time}}</span>
+  </div>
+</div>
+
+<style>
+  .alert-card {
+    background: #ffffff;
+    border-left: 4px solid #6a11cb; /* colored stripe for type */
+    border-radius: 8px;
+    padding: 12px 16px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+    font-family: Arial, sans-serif;
+  }
+
+  .alert-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 14px rgba(0,0,0,0.12);
+  }
+
+  .alert-card-type {
+    font-weight: 700;
+    color: #6a11cb;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    font-size: 0.85rem;
+  }
+
+  .alert-card-msg {
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    color: #333;
+  }
+
+  .alert-card-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.8rem;
+    color: #666;
+  }
+
+  .alert-card-source {
+    font-style: italic;
+  }
+
+  .alert-card-time {
+    font-weight: 500;
+  }
+</style>

@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sponsor Dashboard</title>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- PocketBase SDK -->
+  <script src="https://unpkg.com/pocketbase/dist/pocketbase.umd.js"></script>
+
+  <!-- PocketBase Config & dashboard JS -->
+  <script src="js/pocketbase-config.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/sponsor.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Sponsor Dashboard</h1>
+    <button class="logout-btn">Logout</button>
+  </header>
+
+  <main>
+    <!-- Link a Patient -->
+    <section>
+      <h2>Link a Patient</h2>
+      <form id="link-patient-form">
+        <input type="email" name="patientEmail" placeholder="Patient Email" required>
+        <button type="submit">Link</button>
+      </form>
+      <div class="form-error" style="color:red; margin-top:8px;"></div>
+    </section>
+
+    <!-- Linked Patients -->
+    <section>
+      <h2>Linked Patients</h2>
+      <div id="linked-patients">
+        <p>Loading linked patients...</p>
+      </div>
+    </section>
+
+    <!-- Alerts -->
+    <section>
+      <h2>Alerts</h2>
+      <div id="alerts">
+        <p>No alerts yet.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      const logoutBtn = document.querySelector(".logout-btn");
+      const form = document.getElementById("link-patient-form");
+      const errorDiv = document.querySelector(".form-error");
+      const linkedPatientsDiv = document.getElementById("linked-patients");
+
+      // Logout button
+      logoutBtn.addEventListener("click", () => {
+        pb.authStore.clear();
+        window.location.href = "index.html";
+      });
+
+      // Ensure sponsor is logged in
+      if (!pb.authStore.isValid) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const sponsorId = pb.authStore.model.id;
+
+      // Load linked patients
+      async function loadLinkedPatients() {
+        try {
+          // Adjust collection & field names based on your PocketBase schema
+          const records = await pb.collection("rehab_requests").getFullList({
+            filter: `sponsor="${sponsorId}"`,
+            sort: "-created"
+          });
+
+          if (records.length === 0) {
+            linkedPatientsDiv.innerHTML = "<p>No linked patients yet.</p>";
+            return;
+          }
+
+          linkedPatientsDiv.innerHTML = "";
+          records.forEach(rec => {
+            const div = document.createElement("div");
+            div.textContent = `Patient: ${rec.patientEmail || rec.userEmail || rec.user_profile}`;
+            linkedPatientsDiv.appendChild(div);
+          });
+        } catch (err) {
+          console.error(err);
+          linkedPatientsDiv.innerHTML = "<p>Failed to load linked patients.</p>";
+        }
+      }
+
+      loadLinkedPatients();
+
+      // Link a patient
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorDiv.textContent = "";
+
+        const patientEmail = form.patientEmail.value.trim();
+        if (!patientEmail) {
+          errorDiv.textContent = "Enter a patient email.";
+          return;
+        }
+
+        try {
+          // Create a new link in rehab_requests collection
+          await pb.collection("rehab_requests").create({
+            sponsor: sponsorId,
+            patientEmail: patientEmail,
+            status: "Linked",
+            request_date: new Date().toISOString()
+          });
+
+          form.reset();
+          loadLinkedPatients();
+        } catch (err) {
+          console.error(err);
+          errorDiv.textContent = err.message || "Failed to link patient.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

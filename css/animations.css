@@ -1,0 +1,84 @@
+/* animations.css
+   Separate file for scroll / cinematic / GSAP hook classes
+   Use these with JS triggers for Locomotive-style storytelling
+*/
+
+/* ==============================
+   Fade-In Up
+============================== */
+.anim-fade-up {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.anim-fade-up.in-view {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* ==============================
+   Fade-In
+============================== */
+.anim-fade {
+  opacity: 0;
+  transition: opacity 0.8s ease;
+}
+.anim-fade.in-view {
+  opacity: 1;
+}
+
+/* ==============================
+   Slide-In Left
+============================== */
+.anim-slide-left {
+  opacity: 0;
+  transform: translateX(-40px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.anim-slide-left.in-view {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ==============================
+   Slide-In Right
+============================== */
+.anim-slide-right {
+  opacity: 0;
+  transform: translateX(40px);
+  transition: opacity 0.6s ease, transform 0.6s ease;
+}
+.anim-slide-right.in-view {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+/* ==============================
+   Staggered List Items
+============================== */
+.anim-stagger > * {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.anim-stagger.in-view > * {
+  opacity: 1;
+  transform: translateY(0);
+  transition: opacity 0.5s ease, transform 0.5s ease;
+}
+.anim-stagger.in-view > *:nth-child(1) { transition-delay: 0.1s; }
+.anim-stagger.in-view > *:nth-child(2) { transition-delay: 0.2s; }
+.anim-stagger.in-view > *:nth-child(3) { transition-delay: 0.3s; }
+/* Add more nth-child delays as needed for longer lists */
+
+/* ==============================
+   Hero Image Zoom
+============================== */
+.anim-hero-zoom {
+  transform: scale(1.1);
+  opacity: 0;
+  transition: opacity 1s ease, transform 1s ease;
+}
+.anim-hero-zoom.in-view {
+  transform: scale(1);
+  opacity: 1;
+}

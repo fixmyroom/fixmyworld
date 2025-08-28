@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Center/Admin Dashboard</title>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- PocketBase UMD -->
+  <script src="https://unpkg.com/pocketbase/dist/pocketbase.umd.js"></script>
+
+  <!-- Config & Dashboard Scripts -->
+  <script src="js/pocketbase-config.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/center.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Center/Admin Dashboard</h1>
+    <button class="logout-btn">Logout</button>
+  </header>
+
+  <main>
+    <section>
+      <h2>Patients</h2>
+      <div id="patients-list">
+        <!-- Patient cards will be dynamically injected here -->
+      </div>
+    </section>
+
+    <section>
+      <h2>Sponsors</h2>
+      <div id="sponsors-list">
+        <!-- Sponsor cards will be dynamically injected here -->
+      </div>
+    </section>
+
+    <section>
+      <h2>Alerts</h2>
+      <div id="alerts-list">
+        <!-- Alert messages will be dynamically injected here -->
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Rehab Center</p>
+  </footer>
+
+  <script>
+    // Wait until DOM is fully loaded
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Initialize PocketBase client (from pocketbase-config.js)
+      if (!window.pb) {
+        console.error("PocketBase client not initialized!");
+        return;
+      }
+
+      // Logout button
+      const logoutBtn = document.querySelector(".logout-btn");
+      logoutBtn.addEventListener("click", () => {
+        pb.authStore.clear();
+        window.location.href = "index.html";
+      });
+
+      // Simple auth check
+      if (!pb.authStore.isValid) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      // Fetch and display patients
+      async function loadPatients() {
+        try {
+          const patients = await pb.collection("patients").getFullList({ sort: "-created" });
+          const container = document.getElementById("patients-list");
+          container.innerHTML = "";
+          patients.forEach(p => {
+            const div = document.createElement("div");
+            div.className = "patient-card";
+            div.innerHTML = `
+              <strong>${p.name}</strong><br>
+              Age: ${p.age || "—"}<br>
+              Status: ${p.status || "—"}
+            `;
+            container.appendChild(div);
+          });
+        } catch (err) {
+          console.error("Failed to load patients:", err);
+        }
+      }
+
+      // Fetch and display sponsors
+      async function loadSponsors() {
+        try {
+          const sponsors = await pb.collection("sponsors").getFullList({ sort: "-created" });
+          const container = document.getElementById("sponsors-list");
+          container.innerHTML = "";
+          sponsors.forEach(s => {
+            const div = document.createElement("div");
+            div.className = "sponsor-card";
+            div.innerHTML = `
+              <strong>${s.name}</strong><br>
+              Contribution: ${s.contribution || "—"}
+            `;
+            container.appendChild(div);
+          });
+        } catch (err) {
+          console.error("Failed to load sponsors:", err);
+        }
+      }
+
+      // Fetch and display alerts
+      async function loadAlerts() {
+        try {
+          const alerts = await pb.collection("alerts").getFullList({ sort: "-created" });
+          const container = document.getElementById("alerts-list");
+          container.innerHTML = "";
+          alerts.forEach(a => {
+            const div = document.createElement("div");
+            div.className = "alert-card";
+            div.innerHTML = `
+              <strong>${a.title}</strong><br>
+              ${a.message || ""}
+            `;
+            container.appendChild(div);
+          });
+        } catch (err) {
+          console.error("Failed to load alerts:", err);
+        }
+      }
+
+      // Initial load
+      await loadPatients();
+      await loadSponsors();
+      await loadAlerts();
+
+      // Optional: subscribe to real-time updates
+      pb.collection("patients").subscribe("*", loadPatients);
+      pb.collection("sponsors").subscribe("*", loadSponsors);
+      pb.collection("alerts").subscribe("*", loadAlerts);
+    });
+  </script>
+</body>
+</html>

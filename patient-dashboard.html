@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Patient Dashboard — Rehab App</title>
+  
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- PocketBase UMD -->
+  <script src="https://unpkg.com/pocketbase/dist/pocketbase.umd.js"></script>
+
+  <!-- PocketBase config and dashboard JS -->
+  <script src="js/pocketbase-config.js" defer></script>
+  <script src="js/dashboard.js" defer></script>
+  <script src="js/patient.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Patient Dashboard</h1>
+    <button class="logout-btn">Logout</button>
+  </header>
+
+  <main>
+    <!-- Submit Progress -->
+    <section>
+      <h2>Submit Progress</h2>
+      <form id="progress-form">
+        <input type="text" name="status" placeholder="Status" required>
+        <textarea name="note" placeholder="Additional notes"></textarea>
+        <button type="submit">Submit</button>
+      </form>
+      <div class="form-error" style="color:red; margin-top:8px;"></div>
+    </section>
+
+    <!-- My Progress List -->
+    <section>
+      <h2>My Progress</h2>
+      <div id="progress-list"></div>
+    </section>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Auth Guard
+      if (!pb.authStore.isValid) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const user = pb.authStore.model;
+      if (user.role !== "patient") {
+        alert("Access denied: Patients only.");
+        window.location.href = "index.html";
+        return;
+      }
+
+      // Logout button
+      document.querySelector(".logout-btn").addEventListener("click", () => {
+        pb.authStore.clear();
+        window.location.href = "index.html";
+      });
+
+      const progressForm = document.getElementById("progress-form");
+      const progressList = document.getElementById("progress-list");
+      const errorDiv = document.querySelector(".form-error");
+
+      // Load existing progress
+      async function loadProgress() {
+        try {
+          const records = await pb.collection("rehab_requests").getFullList({
+            filter: `user_profile="${user.id}"`,
+            sort: "-created"
+          });
+
+          progressList.innerHTML = records.map(r => `
+            <div class="progress-item">
+              <strong>${r.request_title || r.status || "No title"}</strong><br>
+              Status: ${r.status || "Pending"}<br>
+              Notes: ${r.description || r.note || "-"}<br>
+              Completed: ${r.completed ? "✅" : "❌"}<br>
+              <small>Submitted: ${new Date(r.request_date).toLocaleString()}</small>
+            </div>
+            <hr>
+          `).join("") || "<p>No progress yet.</p>";
+        } catch (err) {
+          console.error("Failed to load progress:", err);
+          progressList.innerHTML = "<p>Error loading progress.</p>";
+        }
+      }
+
+      await loadProgress();
+
+      // Submit new progress
+      progressForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorDiv.textContent = "";
+
+        const status = progressForm.status.value.trim();
+        const note   = progressForm.note.value.trim();
+
+        if (!status) {
+          errorDiv.textContent = "Status is required.";
+          return;
+        }
+
+        try {
+          await pb.collection("rehab_requests").create({
+            user_profile: user.id,
+            request_title: status,
+            description: note,
+            status: "Pending",
+            request_date: new Date().toISOString(),
+            completed: false
+          });
+
+          progressForm.reset();
+          await loadProgress();
+        } catch (err) {
+          console.error("Failed to submit progress:", err);
+          errorDiv.textContent = "Failed to submit progress.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

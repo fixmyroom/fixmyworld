@@ -1,0 +1,171 @@
+/* style.css
+   Global base styles – Bulma-like grid + custom SCSS output
+   You can override with your Locomotive/GSAP layer without touching logic
+*/
+
+/* ===== RESET & BASE ===== */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  font-size: 16px;
+  line-height: 1.5;
+}
+
+body {
+  font-family: "Inter", Arial, sans-serif;
+  background: #f9f9f9;
+  color: #222;
+  min-height: 100vh;
+}
+
+/* ===== LAYOUT ===== */
+.container {
+  width: 100%;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+header,
+footer {
+  background: #fff;
+  padding: 1rem;
+  border-bottom: 1px solid #eee;
+}
+
+header h1,
+footer p {
+  margin: 0;
+}
+
+/* ===== NAVIGATION ===== */
+.main-nav a {
+  margin-right: 1rem;
+  text-decoration: none;
+  color: #333;
+}
+
+.main-nav a:hover {
+  text-decoration: underline;
+}
+
+.dashboard-nav ul {
+  display: flex;
+  list-style: none;
+  border-bottom: 2px solid #eee;
+}
+
+.dashboard-nav li {
+  margin-right: 1rem;
+}
+
+.dashboard-nav a {
+  display: block;
+  padding: 0.5rem 0;
+  color: #444;
+}
+
+.dashboard-nav a.active {
+  font-weight: 600;
+  border-bottom: 2px solid #444;
+}
+
+/* ===== FORMS ===== */
+form {
+  margin: 1rem 0;
+}
+
+form input,
+form select,
+form textarea,
+form button {
+  display: block;
+  width: 100%;
+  margin-bottom: 0.75rem;
+  padding: 0.5rem;
+  font-size: 1rem;
+}
+
+form button {
+  cursor: pointer;
+  background: #222;
+  color: #fff;
+  border: none;
+  transition: background 0.2s ease;
+}
+
+form button:hover {
+  background: #444;
+}
+
+.form-error {
+  color: #c00;
+  margin-bottom: 1rem;
+}
+
+.form-msg {
+  color: #090;
+  margin-top: -0.5rem;
+  margin-bottom: 1rem;
+}
+
+/* ===== DASHBOARD SECTIONS ===== */
+section {
+  margin: 2rem 0;
+  padding: 1rem;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+}
+
+.list-item,
+.user-item,
+.progress-item,
+.alert-item {
+  padding: 0.75rem;
+  border-bottom: 1px solid #eee;
+}
+
+.empty {
+  color: #666;
+  font-style: italic;
+}
+
+/* ===== COMPONENTS ===== */
+.alert-card {
+  background: #fff3cd;
+  border-left: 4px solid #ffecb5;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.alert-card-type {
+  font-weight: 600;
+}
+
+.alert-card-time {
+  font-size: 0.85rem;
+  color: #666;
+}
+
+/* ===== UTILITIES ===== */
+.btn {
+  display: inline-block;
+  padding: 0.5rem 1rem;
+  text-decoration: none;
+}
+
+.btn-primary {
+  background: #222;
+  color: #fff;
+}
+
+.btn-primary:hover {
+  background: #444;
+}

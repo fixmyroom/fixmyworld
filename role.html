@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Select Role</title>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- PocketBase SDK -->
+  <script src="https://unpkg.com/pocketbase/dist/pocketbase.umd.js"></script>
+
+  <!-- PocketBase Config and Role JS -->
+  <script src="js/pocketbase-config.js" defer></script>
+  <script src="js/role.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Select Your Role</h1>
+    <button class="logout-btn">Logout</button>
+  </header>
+
+  <main>
+    <form id="role-form">
+      <label><input type="radio" name="role" value="sponsor" required> Sponsor</label><br>
+      <label><input type="radio" name="role" value="patient" required> Patient</label><br>
+      <label><input type="radio" name="role" value="center" required> Center/Admin</label><br>
+      <button type="submit">Continue</button>
+    </form>
+    <div class="form-error" style="color:red; margin-top:8px;"></div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      // Auth guard
+      if (!pb.authStore.isValid) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const user = pb.authStore.model;
+
+      // Logout button
+      document.querySelector(".logout-btn").addEventListener("click", () => {
+        pb.authStore.clear();
+        window.location.href = "index.html";
+      });
+
+      const form = document.getElementById("role-form");
+      const errorDiv = document.querySelector(".form-error");
+
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorDiv.textContent = "";
+
+        const selectedRole = form.role.value;
+        if (!selectedRole) {
+          errorDiv.textContent = "Please select a role.";
+          return;
+        }
+
+        try {
+          // Update user's role in PocketBase _pb_users_auth_ record
+          await pb.collection("_pb_users_auth_").update(user.id, { role: selectedRole });
+
+          // Redirect to profile completion page
+          window.location.href = "profile.html";
+        } catch (err) {
+          console.error("Failed to save role:", err);
+          errorDiv.textContent = "Failed to save role. Please try again.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>

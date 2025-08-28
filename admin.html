@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Admin Dashboard - Rehab App</title>
+
+  <!-- Bulma CSS -->
+  <link
+    rel="stylesheet"
+    href="https://cdn.jsdelivr.net/npm/bulma@0.9.4/css/bulma.min.css"
+  />
+
+  <!-- Leaflet CSS -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet/dist/leaflet.css"
+  />
+
+  <!-- Icons -->
+  <link
+    rel="stylesheet"
+    href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"
+    crossorigin="anonymous"
+    referrerpolicy="no-referrer"
+  />
+
+  <style>
+    body {
+      background: linear-gradient(135deg, #0ea5ea 0%, #6a11cb 100%);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .navbar.is-transparent {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.15);
+    }
+    .navbar .navbar-item,
+    .navbar .navbar-brand .navbar-item {
+      color: #fff;
+    }
+    .navbar .navbar-item:hover {
+      background: rgba(255, 255, 255, 0.08);
+      color: #fff;
+    }
+    .glass-card {
+      background: rgba(255, 255, 255, 0.92);
+      border-radius: 14px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.15);
+      overflow: hidden;
+    }
+    #map { height: 72vh; width: 100%; border-radius: 12px; box-shadow: 0 6px 18px rgba(0,0,0,0.2); }
+    .legend .tag { margin-right: 8px; margin-bottom: 8px; }
+    .custom-icon { font-size: 22px; line-height: 22px; text-align: center; }
+    .button.is-primary { background-color: #6a11cb; border-color: transparent; color: #fff; }
+    .button.is-primary:hover { background-color: #5b0fb8; }
+    .button.is-light { background: #ffffff; color: #6a11cb; border: none; }
+    .button.is-light:hover { background: #f2ecff; }
+    .footer-note { color: rgba(255,255,255,0.85); text-align: center; padding: 12px 0 20px; font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <!-- Navbar -->
+  <nav class="navbar is-transparent">
+    <div class="navbar-brand">
+      <a class="navbar-item" href="#">
+        <span class="icon"><i class="fa-solid fa-hospital"></i></span>
+        <span style="margin-left: 8px; font-weight: 700;">Rehab Admin</span>
+      </a>
+      <a role="button" class="navbar-burger" data-target="navMenu">
+        <span aria-hidden="true"></span><span aria-hidden="true"></span><span aria-hidden="true"></span>
+      </a>
+    </div>
+    <div id="navMenu" class="navbar-menu">
+      <div class="navbar-start">
+        <a class="navbar-item" href="#">ड्यासबोर्ड</a>
+        <a class="navbar-item" id="recenterBtn">
+          <span class="icon"><i class="fa-solid fa-location-crosshairs"></i></span>
+          <span>काठमाडौँमा केन्द्रित गर्नुहोस्</span>
+        </a>
+      </div>
+      <div class="navbar-end">
+        <div class="navbar-item">
+          <div class="buttons">
+            <a class="button is-light" id="logoutBtn">
+              <span class="icon"><i class="fa-solid fa-right-from-brain"></i></span>
+              <span>लग आउट</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Main Section -->
+  <section class="section" style="padding-top: 24px;">
+    <div class="container">
+      <div class="columns">
+        <div class="column is-8">
+          <h1 class="title has-text-white">लाईभ लोकेशन</h1>
+          <p class="subtitle" style="color: rgba(255,255,255,0.9);">रोगी, कार्यकर्ता र केन्द्रहरुको वास्तविक-समय ट्र्याकिङ</p>
+        </div>
+        <div class="column is-4">
+          <div class="glass-card" style="padding: 16px;">
+            <div class="level">
+              <div class="level-left">
+                <div class="level-item"><strong>भूमिका फिल्टर:</strong></div>
+              </div>
+              <div class="level-right">
+                <div class="level-item"><button class="button is-small is-light" id="showAllBtn">सबै</button></div>
+                <div class="level-item"><button class="button is-small is-light" id="hideAllBtn">लुकाउनुहोस्</button></div>
+              </div>
+            </div>
+            <div class="field is-grouped is-grouped-multiline legend">
+              <div class="control"><label class="checkbox tag is-info is-light"><input type="checkbox" class="role-filter" data-role="center" checked> 🏥 Center</label></div>
+              <div class="control"><label class="checkbox tag is-success is-light"><input type="checkbox" class="role-filter" data-role="patient" checked> 🧑‍🦽 Patient</label></div>
+              <div class="control"><label class="checkbox tag is-warning is-light"><input type="checkbox" class="role-filter" data-role="worker" checked> 🧑‍🔧 Worker</label></div>
+              <div class="control"><label class="checkbox tag is-primary is-light"><input type="checkbox" class="role-filter" data-role="sponsor" checked> 💸 Sponsor</label></div>
+            </div>
+            <div class="content" style="margin-top: 8px;">
+              <p class="is-size-7">Note: नक्सामा देखिने बुँदाहरु वास्तविक-समयमा अपडेट हुन्छन्। Online=false भएका प्रयोगकर्ताहरु लुक्छन्।</p>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="glass-card" style="padding: 14px;">
+        <div id="map"></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer-note">
+    FixMyRoom • Real-time dignity engine • Kathmandu
+  </div>
+
+  <!-- Scripts -->
+  <script type="module">
+    import L from 'https://unpkg.com/leaflet/dist/leaflet-src.esm.js';
+    import PocketBase from 'https://unpkg.com/pocketbase@latest/dist/pocketbase.es.mjs';
+
+    const PB_URL = 'http://127.0.0.1:8090'; // change if using hosted PB
+    const pb = new PocketBase(PB_URL);
+
+    pb.authStore.loadFromLocalStorage();
+    pb.authStore.onChange(() => pb.authStore.saveToLocalStorage());
+
+    async function ensureAuth() {
+      const user = pb.authStore.model;
+      if (!user) { window.location.href = 'index.html'; return; }
+      try {
+        const me = await pb.collection('user_profiles').getOne(user.id);
+        if (!me.role) alert('Role not assigned'); 
+      } catch(e){ window.location.href='index.html'; }
+    }
+    ensureAuth();
+
+    const burger = document.querySelector('.navbar-burger');
+    const menu = document.getElementById('navMenu');
+    burger?.addEventListener('click', () => { burger.classList.toggle('is-active'); menu.classList.toggle('is-active'); });
+
+    const KATHMANDU = [27.7172, 85.3240];
+    const map = L.map('map').setView(KATHMANDU, 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19, attribution:'&copy; OpenStreetMap contributors'}).addTo(map);
+
+    document.getElementById('recenterBtn')?.addEventListener('click', () => { map.setView(KATHMANDU, 13); });
+
+    const roleVisibility = { center:true, patient:true, worker:true, sponsor:true };
+    const markers = new Map();
+
+    function roleEmoji(role) { return {center:'🏥',patient:'🧑‍🦽',worker:'🧑‍🔧',sponsor:'💸'}[role] || '📍'; }
+    function makeDivIcon(role){ return L.divIcon({ className:'custom-icon', html:roleEmoji(role), iconSize:[28,28] }); }
+    function popupHtml(rec){ return `<div style="min-width:180px;"><strong>${rec.display_name||rec.name||rec.user_id||rec.id}</strong><br>भूमिका: <em>${rec.role||'—'}</em><br>स्थिति: ${rec.online?'<span style="color:#16a34a;">Online</span>':'<span style="color:#ef4444;">Offline</span>'}<br>अक्षांश/देशान्तर: ${Number(rec.lat).toFixed(5)}, ${Number(rec.lng).toFixed(5)}<br><small>${rec.updated?('अपडेट: '+new Date(rec.updated).toLocaleString()):''}</small></div>`; }
+
+    function addOrUpdateMarker(rec){
+      const id = rec.id, pos=[Number(rec.lat)||0,Number(rec.lng)||0], visible=!!(rec.online && roleVisibility[rec.role]);
+      if(markers.has(id)){
+        const entry = markers.get(id);
+        entry.record = rec;
+        entry.marker.setLatLng(pos).setIcon(makeDivIcon(rec.role)).bindPopup(popupHtml(rec));
+        if(visible){ if(!map.hasLayer(entry.marker)) entry.marker.addTo(map); entry.marker.setOpacity(1); } 
+        else{ entry.marker.setOpacity(0); if(map.hasLayer(entry.marker)) map.removeLayer(entry.marker); }
+      } else {
+        const marker=L.marker(pos,{icon:makeDivIcon(rec.role)}).bindPopup(popupHtml(rec));
+        markers.set(id,{marker,record:rec});
+        if(visible) marker.addTo(map);
+      }
+    }
+    function removeMarkerById(id){ const entry=markers.get(id); if(!entry) return; if(map.hasLayer(entry.marker)) map.removeLayer(entry.marker); markers.delete(id); }
+
+    async function loadInitialLocations(){
+      try{
+        const records = await pb.collection('locations').getFullList({ sort:'-updated' });
+        records.forEach(addOrUpdateMarker);
+      } catch(err){ console.error('Error loading locations:',err); }
+    }
+    await loadInitialLocations();
+
+    pb.collection('locations').subscribe('*', e=>{
+      if(e.action==='delete'){ removeMarkerById(e.record?.id); return; }
+      if(e.record) addOrUpdateMarker(e.record);
+    });
+
+    document.getElementById('logoutBtn')?.addEventListener('click', ()=>{
+      pb.authStore.clear();
+      window.location.href='index.html';
+    });
+
+    document.querySelectorAll('.role-filter').forEach(cb=>{
+      cb.addEventListener('change',()=>{
+        roleVisibility[cb.dataset.role] = cb.checked;
+        for(const [,entry] of markers) {
+          const rec = entry.record;
+          const visible = !!(rec.online && roleVisibility[rec.role]);
+          if(visible){ if(!map.hasLayer(entry.marker)) entry.marker.addTo(map); entry.marker.setOpacity(1); } 
+          else{ entry.marker.setOpacity(0); if(map.hasLayer(entry.marker)) map.removeLayer(entry.marker); }
+        }
+      });
+    });
+    document.getElementById('showAllBtn')?.addEventListener('click',()=>{
+      for(const key in roleVisibility) roleVisibility[key]=true;
+      document.querySelectorAll('.role-filter').forEach(cb=>cb.checked=true);
+      for(const [,entry] of markers){ if(entry.record.online){ if(!map.hasLayer(entry.marker)) entry.marker.addTo(map); entry.marker.setOpacity(1); } }
+    });
+    document.getElementById('hideAllBtn')?.addEventListener('click',()=>{
+      for(const key in roleVisibility) roleVisibility[key]=false;
+      document.querySelectorAll('.role-filter').forEach(cb=>cb.checked=false);
+      for(const [,entry] of markers){ entry.marker.setOpacity(0); if(map.hasLayer(entry.marker)) map.removeLayer(entry.marker); }
+    });
+
+  </script>
+</body>
+</html>

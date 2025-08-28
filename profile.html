@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Complete Your Profile</title>
+
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="css/style.css">
+
+  <!-- PocketBase -->
+  <script src="https://unpkg.com/pocketbase/dist/pocketbase.umd.js"></script>
+
+  <!-- PocketBase config and profile JS -->
+  <script src="js/pocketbase-config.js" defer></script>
+  <script src="js/profile.js" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Complete Profile — <span data-role-label></span></h1>
+    <button class="logout-btn">Logout</button>
+  </header>
+
+  <main>
+    <form id="profile-form">
+      <!-- Common fields -->
+      <input type="text" name="fullName" placeholder="Full Name" required>
+      <input type="text" name="phone" placeholder="Phone">
+
+      <!-- Sponsor -->
+      <div data-role-group="sponsor" style="display:none;">
+        <input type="text" name="orgName" placeholder="Organization Name">
+      </div>
+
+      <!-- Patient -->
+      <div data-role-group="patient" style="display:none;">
+        <input type="number" name="age" placeholder="Age">
+        <input type="text" name="emergencyContact" placeholder="Emergency Contact">
+      </div>
+
+      <!-- Center -->
+      <div data-role-group="center" style="display:none;">
+        <input type="text" name="centerName" placeholder="Center Name">
+        <input type="text" name="centerAddress" placeholder="Center Address">
+      </div>
+
+      <button type="submit">Save Profile</button>
+    </form>
+    <div class="form-error" style="color:red; margin-top:8px;"></div>
+  </main>
+
+  <script>
+    document.addEventListener("DOMContentLoaded", async () => {
+      // Auth guard
+      if (!pb.authStore.isValid) {
+        window.location.href = "index.html";
+        return;
+      }
+
+      const user = pb.authStore.model;
+      const role = user.role || "";
+      document.querySelector("[data-role-label]").textContent = role;
+
+      // Show only the fields for the user's role
+      document.querySelectorAll("[data-role-group]").forEach(el => {
+        el.style.display = el.dataset.roleGroup === role ? "block" : "none";
+      });
+
+      // Logout
+      document.querySelector(".logout-btn").addEventListener("click", () => {
+        pb.authStore.clear();
+        window.location.href = "index.html";
+      });
+
+      const form = document.getElementById("profile-form");
+      const errorDiv = document.querySelector(".form-error");
+
+      // Load existing profile data
+      async function loadProfile() {
+        try {
+          const profile = await pb.collection("user_profiles").getFirstListItem(
+            `auth_id="${user.id}"`,
+            {}
+          );
+          if (profile) {
+            Object.keys(profile).forEach(key => {
+              const input = form.querySelector(`[name="${key}"]`);
+              if (input) input.value = profile[key] ?? "";
+            });
+          }
+        } catch (err) {
+          console.warn("No existing profile:", err);
+        }
+      }
+      await loadProfile();
+
+      // Submit profile
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        errorDiv.textContent = "";
+
+        const data = {};
+        form.querySelectorAll("input").forEach(input => {
+          if (input.value) data[input.name] = input.value;
+        });
+
+        data.auth_id = user.id;
+        data.role = role;
+        data.profileComplete = true;
+
+        try {
+          // Check if profile exists
+          const existing = await pb.collection("user_profiles").getFirstListItem(
+            `auth_id="${user.id}"`
+          );
+
+          if (existing) {
+            await pb.collection("user_profiles").update(existing.id, data);
+          } else {
+            await pb.collection("user_profiles").create(data);
+          }
+
+          alert("Profile saved successfully!");
+          // Redirect to dashboard by role
+          window.location.href = {
+            sponsor: "sponsor-dashboard.html",
+            patient: "patient-dashboard.html",
+            center: "center-dashboard.html"
+          }[role] || "index.html";
+
+        } catch (err) {
+          console.error("Failed to save profile:", err);
+          errorDiv.textContent = "Failed to save profile. Try again.";
+        }
+      });
+    });
+  </script>
+</body>
+</html>
